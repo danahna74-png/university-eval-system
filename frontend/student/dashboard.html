@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UniEval — Student Dashboard</title>
+  <link rel="stylesheet" href="../css/main.css" />
+</head>
+<body>
+
+<!-- ── Navbar ── -->
+<nav class="navbar">
+  <div class="container">
+    <a class="navbar-brand" href="dashboard.html">🎓 UniEval</a>
+    <div class="navbar-right">
+      <div class="navbar-user">
+        <span>👤</span>
+        <span><strong id="nav-user-name">Loading…</strong></span>
+      </div>
+      <button class="btn btn-ghost btn-sm" id="logout-btn">Sign Out</button>
+    </div>
+  </div>
+</nav>
+
+<!-- ── Main ── -->
+<main class="container" style="padding-top:0">
+
+  <!-- Page Header -->
+  <div class="page-header">
+    <h1 class="page-title" id="welcome-msg">Welcome back! 👋</h1>
+    <p class="page-subtitle">Here's an overview of your courses and evaluation progress this semester.</p>
+  </div>
+
+  <!-- Stats Row -->
+  <div class="stats-grid" id="stats-grid">
+    <div class="stat-card">
+      <div class="stat-label">Enrolled Courses</div>
+      <div class="stat-value" id="stat-enrolled">—</div>
+      <div class="stat-sub">This semester</div>
+    </div>
+    <div class="stat-card accent-success">
+      <div class="stat-label">Evaluations Submitted</div>
+      <div class="stat-value" id="stat-submitted">—</div>
+      <div class="stat-sub">Completed</div>
+    </div>
+    <div class="stat-card accent-warning">
+      <div class="stat-label">Pending Evaluations</div>
+      <div class="stat-value" id="stat-pending">—</div>
+      <div class="stat-sub">Awaiting your feedback</div>
+    </div>
+  </div>
+
+  <!-- Alert area -->
+  <div id="main-alert" class="alert hidden" role="alert"></div>
+
+  <!-- Courses Section -->
+  <div class="section">
+    <div class="section-title">
+      📚 My Enrolled Courses This Semester
+    </div>
+
+    <!-- Loading state -->
+    <div id="courses-loading" class="loading-center">
+      <span class="spinner"></span>
+      <span>Loading your courses…</span>
+    </div>
+
+    <!-- Courses table -->
+    <div id="courses-table-wrapper" class="table-wrapper" style="display:none">
+      <table class="table" id="courses-table">
+        <thead>
+          <tr>
+            <th>Course Code</th>
+            <th>Course Name</th>
+            <th>Instructor</th>
+            <th>Section</th>
+            <th>Semester</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="courses-tbody">
+          <!-- Populated by student.js -->
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Empty state -->
+    <div id="courses-empty" class="card" style="display:none">
+      <div class="empty-state">
+        <div class="empty-state-icon">📭</div>
+        <h3>No Courses Found</h3>
+        <p>You are not enrolled in any courses for the current semester.</p>
+      </div>
+    </div>
+
+  </div><!-- /section -->
+
+</main>
+
+<script src="../js/api.js"></script>
+<script src="../js/student.js"></script>
+</body>
+</html>

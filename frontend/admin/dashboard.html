@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UniEval Admin — Dashboard</title>
+  <link rel="stylesheet" href="../css/main.css" />
+  <style>
+    /* Admin-specific overrides */
+    .hidden-section { display: none !important; }
+
+    #section-overview { display: block; }
+
+    .dash-section { animation: fadeIn .22s ease; }
+    @keyframes fadeIn { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }
+
+    .filter-bar-sticky {
+      position: sticky;
+      top: 64px;
+      z-index: 50;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      padding: .65rem 0;
+      margin-bottom: 1.5rem;
+    }
+
+    /* ── Enroll Student Modal ── */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,.45);
+      z-index: 200;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      animation: fadeIn .15s ease;
+    }
+    .modal-backdrop.hidden { display: none !important; }
+
+    .modal-box {
+      background: var(--surface);
+      border-radius: var(--radius);
+      box-shadow: 0 8px 40px rgba(0,0,0,.18);
+      width: 100%;
+      max-width: 520px;
+      display: flex;
+      flex-direction: column;
+      max-height: 90vh;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1.1rem 1.4rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .modal-header h3 { margin: 0; font-size: 1.05rem; }
+
+    .modal-close-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-size: 1.25rem;
+      color: var(--muted);
+      line-height: 1;
+      padding: .25rem;
+      border-radius: 4px;
+    }
+    .modal-close-btn:hover { color: var(--text); background: var(--bg); }
+
+    .modal-body {
+      padding: 1.2rem 1.4rem;
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    .modal-footer {
+      padding: .9rem 1.4rem;
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: .75rem;
+      justify-content: flex-end;
+    }
+
+    .student-list-select {
+      width: 100%;
+      height: 190px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: .9rem;
+      padding: .3rem;
+      background: var(--bg);
+    }
+    .student-list-select option {
+      padding: .35rem .5rem;
+      border-radius: 4px;
+    }
+    .student-list-select option:checked {
+      background: var(--primary);
+      color: #fff;
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── Navbar ── -->
+<nav class="navbar">
+  <div class="container">
+    <a class="navbar-brand" href="dashboard.html">🎓 UniEval <span style="font-size:.75rem;font-weight:500;color:var(--muted);margin-left:.3rem">Admin</span></a>
+    <div class="navbar-right">
+      <div class="navbar-user">
+        <span>🛡️</span>
+        <span><strong id="nav-user-name">Loading…</strong></span>
+      </div>
+      <button class="btn btn-ghost btn-sm" id="logout-btn">Sign Out</button>
+    </div>
+  </div>
+</nav>
+
+<!-- ── App Layout ── -->
+<div class="app-layout">
+
+  <!-- Sidebar -->
+  <aside class="sidebar" aria-label="Dashboard navigation">
+    <nav class="sidebar-nav" role="navigation">
+
+      <button class="sidebar-item active" data-section="overview">
+        <span class="item-icon">📊</span> Overview
+      </button>
+
+      <button class="sidebar-item" data-section="by-course">
+        <span class="item-icon">📚</span> By Course
+      </button>
+
+      <button class="sidebar-item" data-section="by-department">
+        <span class="item-icon">🏛️</span> By Department
+      </button>
+
+      <button class="sidebar-item" data-section="by-criterion">
+        <span class="item-icon">📋</span> By Criterion
+      </button>
+
+      <button class="sidebar-item" data-section="evaluations">
+        <span class="item-icon">📝</span> Evaluations
+      </button>
+
+      <hr class="divider" style="margin:.75rem .5rem">
+
+      <button class="sidebar-item" data-section="manage">
+        <span class="item-icon">⚙️</span> Manage
+      </button>
+
+    </nav>
+  </aside>
+
+  <!-- Main Content -->
+  <div class="main-content">
+
+    <!-- Global loading indicator -->
+    <div id="global-loading" class="loading-center" style="display:none">
+      <span class="spinner spinner-lg"></span>
+      <span>Loading analytics data…</span>
+    </div>
+
+    <!-- Global alert -->
+    <div id="global-alert" class="alert alert-error hidden" role="alert"></div>
+
+    <!-- ══════════════════════════════════════════════
+         SECTION: Overview
+         ══════════════════════════════════════════════ -->
+    <section class="dash-section" id="section-overview">
+
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem;flex-wrap:wrap;gap:.75rem">
+        <div>
+          <h2>Dashboard Overview</h2>
+          <p style="color:var(--muted);font-size:.9rem;margin:0">Summary of all evaluation activity across the university.</p>
+        </div>
+      </div>
+
+      <!-- Stat Cards -->
+      <div class="stats-grid" style="grid-template-columns:repeat(auto-fit,minmax(210px,1fr))">
+        <div class="stat-card">
+          <div class="stat-label">Total Evaluations</div>
+          <div class="stat-value" id="stat-total-evals">—</div>
+          <div class="stat-sub">Submitted this period</div>
+        </div>
+        <div class="stat-card accent-success">
+          <div class="stat-label">Total Courses</div>
+          <div class="stat-value" id="stat-total-courses">—</div>
+          <div class="stat-sub">With offerings</div>
+        </div>
+        <div class="stat-card" style="--primary:#7c3aed">
+          <div class="stat-label">Total Students</div>
+          <div class="stat-value" id="stat-total-students">—</div>
+          <div class="stat-sub">Enrolled students</div>
+        </div>
+        <div class="stat-card accent-warning">
+          <div class="stat-label">Average Rating</div>
+          <div class="stat-value" id="stat-avg-rating">—</div>
+          <div class="stat-sub">Out of 5.0</div>
+        </div>
+      </div>
+
+      <!-- Dept chart preview in overview -->
+      <div class="chart-wrapper">
+        <div class="chart-title">📈 Average Rating by Department</div>
+        <div id="dept-chart">
+          <div class="loading-center" style="padding:1.5rem">
+            <span class="spinner"></span>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ══════════════════════════════════════════════
+         SECTION: By Course
+         ══════════════════════════════════════════════ -->
+    <section class="dash-section hidden-section" id="section-by-course">
+
+      <div style="margin-bottom:1.5rem">
+        <h2>Course Evaluation Summary</h2>
+        <p style="color:var(--muted);font-size:.9rem;margin:0">Click any column header to sort the table.</p>
+      </div>
+
+      <div class="table-wrapper">
+        <table class="table" id="course-table">
+          <thead>
+            <tr>
+              <th class="sortable" data-col="code">
+                Code <span class="sort-icon"></span>
+              </th>
+              <th class="sortable" data-col="name">
+                Course Name <span class="sort-icon"></span>
+              </th>
+              <th class="sortable" data-col="dept">
+                Department <span class="sort-icon"></span>
+              </th>
+              <th class="sortable" data-col="instructor">
+                Instructor <span class="sort-icon"></span>
+              </th>
+              <th class="sortable" data-col="rating">
+                Avg Rating <span class="sort-icon"></span>
+              </th>
+              <th class="sortable" data-col="count">
+                Evaluations <span class="sort-icon"></span>
+              </th>
+            </tr>
+          </thead>
+          <tbody id="course-tbody">
+            <tr>
+              <td colspan="6" style="text-align:center;color:var(--muted);padding:2rem">
+                <span class="spinner"></span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+    </section>
+
+    <!-- ══════════════════════════════════════════════
+         SECTION: By Department
+         ══════════════════════════════════════════════ -->
+    <section class="dash-section hidden-section" id="section-by-department">
+
+      <div style="margin-bottom:1.5rem">
+        <h2>Rating by Department</h2>
+        <p style="color:var(--muted);font-size:.9rem;margin:0">Average evaluation ratings across all departments.</p>
+      </div>
+
+      <div class="chart-wrapper">
+        <div class="chart-title">📊 Departmental Rating Comparison</div>
+        <div id="dept-chart-full">
+          <p style="color:var(--muted);font-size:.9rem">Chart is rendered in Overview section and shared here. Switch to Overview to view.</p>
+        </div>
+      </div>
+
+      <!-- Department table -->
+      <div class="card" style="margin-top:1.5rem">
+        <h4 style="margin-bottom:1rem">Department Statistics</h4>
+        <div class="table-wrapper" style="border:none">
+          <table class="table" id="dept-table">
+            <thead>
+              <tr>
+                <th>Department</th>
+                <th>Avg Rating</th>
+                <th>Total Evaluations</th>
+                <th>Rating Bar</th>
+              </tr>
+            </thead>
+            <tbody id="dept-tbody">
+              <tr>
+                <td colspan="4" style="text-align:center;color:var(--muted);padding:2rem">
+                  <span class="spinner"></span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ══════════════════════════════════════════════
+         SECTION: By Criterion
+         ══════════════════════════════════════════════ -->
+    <section class="dash-section hidden-section" id="section-by-criterion">
+
+      <div style="margin-bottom:1.5rem">
+        <h2>Criterion Analysis</h2>
+        <p style="color:var(--muted);font-size:.9rem;margin:0">Average score per evaluation criterion. Sorted from highest to lowest.</p>
+      </div>
+
+      <div class="card">
+        <div id="criterion-bars">
+          <div class="loading-center" style="padding:1.5rem">
+            <span class="spinner"></span>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ══════════════════════════════════════════════
+         SECTION: Evaluations
+         ══════════════════════════════════════════════ -->
+    <section class="dash-section hidden-section" id="section-evaluations">
+
+      <div style="margin-bottom:1.5rem">
+        <h2>Evaluation Records</h2>
+        <p style="color:var(--muted);font-size:.9rem;margin:0">Browse all submitted evaluations. Select a course offering to view details.</p>
+      </div>
+
+      <div class="card">
+        <div class="filter-bar" style="margin-bottom:1rem">
+          <label for="eval-offering-select">Course Offering:</label>
+          <select id="eval-offering-select">
+            <option value="">— Select a course offering —</option>
+          </select>
+          <button class="btn btn-primary btn-sm" id="load-evals-btn">Load Evaluations</button>
+        </div>
+
+        <div id="eval-records-container">
+          <div class="empty-state">
+            <div class="empty-state-icon">🔍</div>
+            <p>Select a course offering above and click "Load Evaluations" to view results.</p>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ══════════════════════════════════════════════
+         SECTION: Manage — Add Courses, Departments, Criteria
+         ══════════════════════════════════════════════ -->
+    <section class="dash-section hidden-section" id="section-manage">
+
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.75rem;margin-bottom:1.5rem">
+        <div>
+          <h2>Manage System Data</h2>
+          <p style="color:var(--muted);font-size:.9rem;margin:0">Add new courses, departments, and evaluation criteria to the system.</p>
+        </div>
+        <button class="btn btn-primary" id="btn-open-enroll-modal">🎓 Enroll Student</button>
+      </div>
+
+      <!-- Global manage alert -->
+      <div id="manage-alert" class="alert hidden" role="alert" style="margin-bottom:1rem"></div>
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:1.5rem">
+
+        <!-- ── Add Department ── -->
+        <div class="card">
+          <h4 style="margin-bottom:1.25rem">🏛️ Add Department</h4>
+          <form id="form-add-department" novalidate>
+            <div class="form-group">
+              <label class="form-label" for="dept-name">Department Name <span style="color:#ef4444">*</span></label>
+              <input class="form-input" type="text" id="dept-name" placeholder="e.g. Mathematics" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="dept-code">Department Code <span style="color:#ef4444">*</span></label>
+              <input class="form-input" type="text" id="dept-code" placeholder="e.g. MATH" maxlength="20" required />
+              <span style="font-size:.78rem;color:var(--muted)">Uppercase letters, max 20 characters.</span>
+            </div>
+            <button class="btn btn-primary" type="submit" id="btn-add-dept" style="width:100%">Add Department</button>
+          </form>
+        </div>
+
+        <!-- ── Add Course ── -->
+        <div class="card">
+          <h4 style="margin-bottom:1.25rem">📚 Add Course</h4>
+          <form id="form-add-course" novalidate>
+            <div class="form-group">
+              <label class="form-label" for="course-name">Course Name <span style="color:#ef4444">*</span></label>
+              <input class="form-input" type="text" id="course-name" placeholder="e.g. Linear Algebra" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="course-code">Course Code <span style="color:#ef4444">*</span></label>
+              <input class="form-input" type="text" id="course-code" placeholder="e.g. MATH301" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="course-dept">Department <span style="color:#ef4444">*</span></label>
+              <select class="form-input" id="course-dept" required>
+                <option value="">— Select department —</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="course-credits">Credit Hours</label>
+              <input class="form-input" type="number" id="course-credits" value="3" min="1" max="12" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="course-desc">Description</label>
+              <textarea class="form-input" id="course-desc" rows="2" placeholder="Optional course description…" style="resize:vertical"></textarea>
+            </div>
+            <button class="btn btn-primary" type="submit" id="btn-add-course" style="width:100%">Add Course</button>
+          </form>
+        </div>
+
+        <!-- ── Add Course Offering ── -->
+        <div class="card">
+          <h4 style="margin-bottom:1.25rem">🗓️ Add Course Offering</h4>
+          <p style="font-size:.82rem;color:var(--muted);margin-bottom:1rem">
+            Link a course to a semester with an instructor so students can be enrolled.
+          </p>
+          <form id="form-add-offering" novalidate>
+            <div class="form-group">
+              <label class="form-label" for="offering-course">Course <span style="color:#ef4444">*</span></label>
+              <select class="form-input" id="offering-course" required>
+                <option value="">— Select course —</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="offering-semester">Semester <span style="color:#ef4444">*</span></label>
+              <select class="form-input" id="offering-semester" required>
+                <option value="">— Select semester —</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="offering-instructor">Instructor Name <span style="color:#ef4444">*</span></label>
+              <input class="form-input" type="text" id="offering-instructor" placeholder="e.g. Dr. Jane Smith" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="offering-section">Section</label>
+              <input class="form-input" type="text" id="offering-section" placeholder="e.g. A" maxlength="20" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="offering-max">Max Students</label>
+              <input class="form-input" type="number" id="offering-max" value="40" min="1" max="500" />
+            </div>
+            <button class="btn btn-primary" type="submit" id="btn-add-offering" style="width:100%">Add Offering</button>
+          </form>
+        </div>
+
+        <!-- ── Add Criterion ── -->
+        <div class="card">
+          <h4 style="margin-bottom:1.25rem">📋 Add Evaluation Criterion</h4>
+          <form id="form-add-criterion" novalidate>
+            <div class="form-group">
+              <label class="form-label" for="crit-category">Category <span style="color:#ef4444">*</span></label>
+              <input class="form-input" type="text" id="crit-category" placeholder="e.g. Teaching Quality" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="crit-question">Question <span style="color:#ef4444">*</span></label>
+              <textarea class="form-input" id="crit-question" rows="3" placeholder="e.g. The instructor communicated clearly and effectively." required style="resize:vertical"></textarea>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="crit-weight">Weight</label>
+              <input class="form-input" type="number" id="crit-weight" value="1.0" min="0.1" max="10" step="0.1" />
+              <span style="font-size:.78rem;color:var(--muted)">Relative weight for weighted averages (default 1.0).</span>
+            </div>
+            <button class="btn btn-primary" type="submit" id="btn-add-criterion" style="width:100%">Add Criterion</button>
+          </form>
+        </div>
+
+      </div><!-- /grid -->
+    </section>
+
+  </div><!-- /main-content -->
+</div><!-- /app-layout -->
+
+<!-- ══════════════════════════════════════════════
+     MODAL: Enroll Student
+     ══════════════════════════════════════════════ -->
+<div class="modal-backdrop hidden" id="enroll-modal" role="dialog" aria-modal="true" aria-labelledby="enroll-modal-title">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3 id="enroll-modal-title">🎓 Enroll Student</h3>
+      <button class="modal-close-btn" id="enroll-modal-close" aria-label="Close">✕</button>
+    </div>
+
+    <div class="modal-body">
+      <!-- Course Offering Select -->
+      <div class="form-group" style="margin-bottom:1rem">
+        <label class="form-label" for="enroll-offering-select">Course Offering <span style="color:#ef4444">*</span></label>
+        <select class="form-input" id="enroll-offering-select">
+          <option value="">— Select a course offering —</option>
+        </select>
+      </div>
+
+      <!-- Student search -->
+      <div class="form-group" style="margin-bottom:.6rem">
+        <label class="form-label" for="enroll-student-search">Search Student</label>
+        <input class="form-input" type="search" id="enroll-student-search"
+               placeholder="Filter by name or student ID…" autocomplete="off" />
+      </div>
+
+      <!-- Student list -->
+      <div class="form-group" style="margin-bottom:.75rem">
+        <label class="form-label" for="enroll-student-list">Select Student <span style="color:#ef4444">*</span></label>
+        <div id="enroll-student-loading" style="display:none;padding:.75rem 0">
+          <span class="spinner"></span> <span style="font-size:.88rem;color:var(--muted)">Loading students…</span>
+        </div>
+        <select class="student-list-select" id="enroll-student-list" size="6">
+          <option value="" disabled>No students loaded yet.</option>
+        </select>
+      </div>
+
+      <!-- Alert box -->
+      <div id="enroll-alert" class="alert hidden" role="alert" style="margin-top:.5rem"></div>
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn btn-ghost btn-sm" id="enroll-cancel-btn">Cancel</button>
+      <button class="btn btn-primary" id="enroll-confirm-btn">Confirm Enrollment</button>
+    </div>
+  </div>
+</div>
+
+<script src="../js/api.js"></script>
+<script src="../js/admin.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+
+  /* Re-render course table when section is opened so any newly added courses appear */
+  document.querySelector('[data-section="by-course"]')?.addEventListener('click', () => {
+    renderCourseTable(allCourseData);
+  });
+
+  /* Build dept table when section is opened */
+  document.querySelector('[data-section="by-department"]')?.addEventListener('click', () => {
+    renderDeptTable();
+  });
+
+  /* Initialise manage forms when section is opened */
+  document.querySelector('[data-section="manage"]')?.addEventListener('click', () => {
+    initManageSection();
+  });
+
+  /* Load evaluations for selected offering */
+  document.getElementById('load-evals-btn')?.addEventListener('click', async () => {
+    const sel = document.getElementById('eval-offering-select');
+    const offeringId = sel?.value;
+    if (!offeringId) return;
+
+    const container = document.getElementById('eval-records-container');
+    container.innerHTML = '<div class="loading-center"><span class="spinner"></span><span>Loading evaluations…</span></div>';
+
+    try {
+      const res  = await Dashboard.offeringEvaluations(offeringId);
+      // Backend returns { offering, total, evaluations: [...] }
+      const evals = res.evaluations || res.data || (Array.isArray(res) ? res : []);
+      renderEvalRecords(evals, container);
+    } catch (err) {
+      container.innerHTML = `<div class="alert alert-error"><span class="alert-icon">⚠️</span><span>${err.message || 'Failed to load.'}</span></div>`;
+    }
+  });
+});
+
+function renderDeptTable() {
+  /* Populated from admin.js global via setTimeout since data loads async */
+  setTimeout(() => {
+    const tbody = document.getElementById('dept-tbody');
+    if (!tbody) return;
+
+    /* Try to read from chart data already rendered in SVG */
+    const deptData = window._deptData || [];
+    if (deptData.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:1.5rem">No data available yet. Please check Overview tab first.</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = '';
+    // Backend returns department_name, avg_rating, total_evaluations
+    deptData.forEach(d => {
+      const avg = parseFloat(d.avg_rating ?? d.average_rating ?? d.avgRating ?? 0);
+      const count = d.total_evaluations ?? d.evaluation_count ?? d.count ?? 0;
+      const pct = ((avg / 5) * 100).toFixed(0);
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td><strong>${escHtml(d.department_name || d.department || d.name || '—')}</strong></td>
+        <td><span style="font-weight:700">${avg.toFixed(1)}</span> / 5.0</td>
+        <td>${count}</td>
+        <td>
+          <div style="display:flex;align-items:center;gap:.6rem;min-width:140px">
+            <div class="progress-bar-container"><div class="progress-bar-fill green" style="width:${pct}%"></div></div>
+            <span style="font-size:.82rem;color:var(--muted)">${pct}%</span>
+          </div>
+        </td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }, 500);
+}
+
+function renderEvalRecords(evals, container) {
+  if (!evals || evals.length === 0) {
+    container.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-state-icon">📭</div>
+        <p>No evaluations submitted for this offering yet.</p>
+      </div>`;
+    return;
+  }
+
+  let html = `
+    <div class="table-wrapper" style="border:none">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Student</th>
+            <th>Submitted At</th>
+            <th>Anonymous</th>
+            <th>Avg Rating</th>
+            <th>Comment</th>
+          </tr>
+        </thead>
+        <tbody>
+  `;
+
+  evals.forEach((ev, idx) => {
+    const student    = ev.is_anonymous || ev.isAnonymous ? '<em style="color:var(--muted)">Anonymous</em>' : escHtml(ev.student_name || ev.studentName || '—');
+    const submittedAt = ev.created_at || ev.createdAt || ev.submitted_at || '—';
+    const avgRating  = parseFloat(ev.average_rating ?? ev.avgRating ?? 0) || '—';
+    const comment    = ev.comment || ev.overall_comment || '';
+    const isAnon     = ev.is_anonymous || ev.isAnonymous;
+
+    html += `
+      <tr>
+        <td style="color:var(--muted);font-size:.82rem">${idx + 1}</td>
+        <td>${student}</td>
+        <td style="font-size:.82rem;color:var(--muted)">${escHtml(formatDate(submittedAt))}</td>
+        <td>${isAnon ? '<span class="badge badge-neutral">Yes</span>' : '<span class="badge badge-info">No</span>'}</td>
+        <td><strong>${typeof avgRating === 'number' ? avgRating.toFixed(1) : avgRating}</strong></td>
+        <td style="font-size:.85rem;color:var(--muted);max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${escHtml(comment)}">${escHtml(comment) || '—'}</td>
+      </tr>
+    `;
+  });
+
+  html += '</tbody></table></div>';
+  container.innerHTML = html;
+}
+
+function formatDate(str) {
+  if (!str || str === '—') return '—';
+  try {
+    return new Date(str).toLocaleString();
+  } catch {
+    return str;
+  }
+}
+</script>
+</body>
+</html>

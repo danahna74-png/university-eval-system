@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UniEval — Evaluate Course</title>
+  <link rel="stylesheet" href="../css/main.css" />
+</head>
+<body>
+
+<!-- ── Navbar ── -->
+<nav class="navbar">
+  <div class="container">
+    <a class="navbar-brand" href="dashboard.html">🎓 UniEval</a>
+    <div class="navbar-right">
+      <div class="navbar-user">
+        <span>👤</span>
+        <span><strong id="nav-user-name">Loading…</strong></span>
+      </div>
+      <button class="btn btn-ghost btn-sm" id="logout-btn">Sign Out</button>
+    </div>
+  </div>
+</nav>
+
+<!-- ── Main ── -->
+<main class="container" style="padding-top:1.5rem;padding-bottom:3rem;max-width:780px">
+
+  <!-- Back Link -->
+  <a class="back-link" href="dashboard.html">
+    ← Back to Dashboard
+  </a>
+
+  <!-- Alert -->
+  <div id="eval-alert" class="alert hidden" role="alert"></div>
+
+  <!-- Course Evaluation Header -->
+  <div class="eval-header">
+    <h2 id="eval-course-name">Course Evaluation</h2>
+    <p>Your honest feedback helps improve the quality of teaching. All responses are treated with care.</p>
+  </div>
+
+  <!-- ── Loading skeleton ── -->
+  <div id="form-loading" class="loading-center" style="margin-top:2rem">
+    <span class="spinner spinner-lg"></span>
+    <span>Loading evaluation form…</span>
+  </div>
+
+  <!-- ── Evaluation Form (hidden until loaded) ── -->
+  <div id="form-wrapper" style="display:none">
+
+    <!-- Anonymous toggle -->
+    <div class="card" style="margin-bottom:1.25rem">
+      <div class="toggle-row">
+        <label class="toggle-switch">
+          <input type="checkbox" id="anonymous-toggle" checked />
+          <span class="toggle-track"></span>
+        </label>
+        <label for="anonymous-toggle">
+          Submit anonymously
+          <span class="form-hint" style="display:inline;margin-left:.4rem">(your name will not be attached to this evaluation)</span>
+        </label>
+      </div>
+    </div>
+
+    <!-- ── Criteria sections (populated by JS) ── -->
+    <form id="eval-form" novalidate>
+
+      <div id="criteria-container">
+        <!-- Populated dynamically by evaluate.js -->
+      </div>
+
+      <!-- Overall Comment -->
+      <div class="card" style="margin-top:1.25rem">
+        <h4 style="margin-bottom:1rem">💬 Overall Comments <span style="color:var(--muted);font-weight:400;font-size:.85rem">(optional)</span></h4>
+        <div class="form-group" style="margin-bottom:0">
+          <textarea
+            id="overall-comment"
+            name="comment"
+            rows="4"
+            placeholder="Share any additional thoughts, suggestions, or feedback about this course or instructor…"
+          ></textarea>
+        </div>
+      </div>
+
+      <!-- Submit row -->
+      <div style="margin-top:1.75rem;display:flex;align-items:center;gap:1rem;flex-wrap:wrap">
+        <button type="submit" id="submit-btn" class="btn btn-primary btn-lg">
+          Submit Evaluation
+        </button>
+        <a href="dashboard.html" class="btn btn-secondary">
+          Cancel
+        </a>
+        <span style="flex:1"></span>
+        <span style="font-size:.82rem;color:var(--muted)">All fields with stars are required.</span>
+      </div>
+
+    </form>
+  </div><!-- /form-wrapper -->
+
+  <!-- ── Success Screen (hidden until submit) ── -->
+  <div id="success-screen" style="display:none">
+    <div class="card">
+      <div class="success-screen">
+        <span class="success-icon">🎉</span>
+        <h2 style="margin-bottom:.5rem">Evaluation Submitted!</h2>
+        <p style="color:var(--muted);max-width:420px;margin:0 auto 1.5rem">
+          Thank you for completing your course evaluation.
+          Your feedback is valuable and helps us continuously improve the quality of education.
+        </p>
+        <a href="dashboard.html" class="btn btn-primary btn-lg">
+          Back to Dashboard
+        </a>
+      </div>
+    </div>
+  </div><!-- /success-screen -->
+
+</main>
+
+<script src="../js/api.js"></script>
+<script src="../js/evaluate.js"></script>
+</body>
+</html>

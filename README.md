@@ -112,7 +112,7 @@ Follow these steps in order to get the system running locally.
 **1. Clone the repository**
 
 ```bash
-git clone https://github.com/your-org/university-eval-system.git
+git clone https://github.com/danahna74-png/university-eval-system.git
 cd university-eval-system
 ```
 
@@ -169,7 +169,7 @@ Open `frontend/index.html` directly in your browser, or serve it with a static f
 npx serve ../frontend
 ```
 
-**Demo credentials (from seed data):**
+**Demo credentials (from seed data — for local testing only; change or remove them before any real deployment):**
 
 | Role | Email | Password |
 |---|---|---|
@@ -303,7 +303,7 @@ This project is licensed under the **MIT License**.
 ```
 MIT License
 
-Copyright (c) 2025 University Evaluation System Contributors
+Copyright (c) 2025 Danah Nasser Aldawsari
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
